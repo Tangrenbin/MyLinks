@@ -1,54 +1,113 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-theme="dark">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>MyLinks | 个人收藏导航</title>
     <meta name="description" content="一个可静态部署的个人收藏导航页，包含 Google / 百度 / Bing 搜索、市场概览与分类收藏。" />
     <link rel="icon" type="image/svg+xml" href="./assets/mylinks-logo.svg" />
-    <!-- 引入现代化字体 -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+    <script>
+      (function () {
+        try {
+          var saved = localStorage.getItem("mylinks-theme");
+          if (saved === "light" || saved === "dark") {
+            document.documentElement.dataset.theme = saved;
+          } else {
+            document.documentElement.dataset.theme = "dark";
+          }
+        } catch (e) {
+          document.documentElement.dataset.theme = "dark";
+        }
+      })();
+    </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&family=Outfit:wght@500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap"
+      rel="stylesheet"
+    />
     <link rel="stylesheet" href="./styles.css" />
   </head>
   <body>
-    <!-- 背景流光效果 -->
-    <div class="blob-cont">
-      <div class="blob blob1"></div>
-      <div class="blob blob2"></div>
-      <div class="blob blob3"></div>
+    <!-- 科技霓虹背景矩阵与流光层 -->
+    <div class="cyber-bg" aria-hidden="true">
+      <div class="cyber-grid"></div>
+      <div class="blob-cont">
+        <div class="blob blob1"></div>
+        <div class="blob blob2"></div>
+        <div class="blob blob3"></div>
+        <div class="blob blob4"></div>
+      </div>
+      <div class="cyber-vignette"></div>
     </div>
 
     <div class="page-shell">
-      <aside class="market-panel glass-panel">
-        <div class="market-header-custom">
-          <div class="mhc-left">
-            <svg class="trend-icon" viewBox="0 0 24 24" fill="none" stroke="#55E023" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22 7L13.5 15.5L8.5 10.5L2 17"/><path d="M16 7H22V13"/></svg>
-            <h2>市场脉搏</h2>
+      <!-- 顶部极简时间/日期问候栏 -->
+      <header class="top-hud glass-panel">
+        <div class="hud-left">
+          <div class="brand-mini">
+            <span class="brand-logo-shell" aria-hidden="true">
+              <img class="brand-logo" src="./assets/mylinks-logo.svg" alt="" width="40" height="40" />
+            </span>
+            <div class="brand-copy">
+              <span class="brand-name">MyLinks</span>
+              <span class="brand-meta">PERSONAL LINK ATLAS</span>
+            </div>
+          </div>
+          <span class="hud-divider" aria-hidden="true"></span>
+          <div class="hud-greeting">
+            <span class="hud-live-dot" aria-hidden="true"></span>
+            <span id="greeting-text">探索就绪 · 欢迎回来</span>
           </div>
         </div>
-        <div id="market-widget" class="market-widget-stack"></div>
-      </aside>
 
+        <div class="hud-right">
+          <div class="hud-clock-pill" aria-label="当前时间与日期">
+            <time id="hud-clock" class="hud-clock">--:--:--</time>
+            <span class="hud-clock-sep" aria-hidden="true">·</span>
+            <span id="hud-date" class="hud-date">--月--日 周-</span>
+          </div>
+
+          <button id="theme-toggle" class="theme-toggle" type="button" aria-label="切换深浅色主题">
+            <span class="theme-icon-wrap" aria-hidden="true">
+              <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
+              </svg>
+              <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="4" />
+                <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
+              </svg>
+            </span>
+            <span class="theme-text">霓虹暗夜</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- 居中聚焦搜索主视觉 -->
       <main class="hero">
         <section class="search-panel glass-panel">
+          <div class="hud-corner hud-corner-tl" aria-hidden="true"></div>
+          <div class="hud-corner hud-corner-tr" aria-hidden="true"></div>
+          <div class="hud-corner hud-corner-bl" aria-hidden="true"></div>
+          <div class="hud-corner hud-corner-br" aria-hidden="true"></div>
+
           <div class="search-header">
-            <div class="brand-lockup">
-              <span class="brand-logo-shell" aria-hidden="true">
-                <img class="brand-logo" src="./assets/mylinks-logo.svg" alt="" width="72" height="72" />
-              </span>
-              <div class="brand-copy">
-                <span class="brand-name">MyLinks</span>
-                <span class="brand-meta">PERSONAL LINK ATLAS</span>
-              </div>
+            <div class="hero-eyebrow">
+              <span class="eyebrow-pulse" aria-hidden="true"></span>
+              <span>COMMAND DECK // MULTI-ENGINE</span>
             </div>
             <h1 class="gradient-text">探索无界</h1>
-            <p>一切从此开始</p>
+            <p class="hero-subtitle">一切从此开始 · 连接全球资讯、AI 助手与个人数字矩阵</p>
           </div>
 
           <form id="search-form" class="search-form">
             <div class="search-input-wrap">
+              <span class="search-lead-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="11" cy="11" r="8" />
+                  <path d="m21 21-4.3-4.3" />
+                </svg>
+              </span>
               <input
                 id="search-input"
                 name="q"
@@ -56,8 +115,22 @@
                 autocomplete="off"
                 placeholder="你想寻找什么？"
               />
+              <button
+                id="search-clear"
+                class="search-clear"
+                type="button"
+                aria-label="清空输入"
+                hidden
+              >
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M18 6 6 18M6 6l12 12" />
+                </svg>
+              </button>
               <button id="search-submit" class="primary-search glow-button" type="submit">
-                搜索
+                <span>用 Google 搜索</span>
+                <svg class="btn-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M5 12h14M13 6l6 6-6 6" />
+                </svg>
               </button>
             </div>
           </form>
@@ -70,14 +143,16 @@
                   src="https://www.google.com/favicon.ico"
                   alt=""
                   referrerpolicy="no-referrer"
-                >
+                />
                 <span class="engine-icon-fallback">G</span>
               </div>
               <div class="engine-info">
                 <strong>Google</strong>
-                <small>全球资讯</small>
+                <small>全球资讯 · 技术检索</small>
               </div>
+              <span class="engine-status-dot" aria-hidden="true"></span>
             </button>
+
             <button class="engine-card" type="button" data-engine="baidu">
               <div class="engine-icon bg-baidu" aria-hidden="true">
                 <img
@@ -85,14 +160,16 @@
                   src="https://www.baidu.com/favicon.ico"
                   alt=""
                   referrerpolicy="no-referrer"
-                >
+                />
                 <span class="engine-icon-fallback">B</span>
               </div>
               <div class="engine-info">
                 <strong>百度</strong>
-                <small>中文核心</small>
+                <small>中文核心 · 社区百科</small>
               </div>
+              <span class="engine-status-dot" aria-hidden="true"></span>
             </button>
+
             <button class="engine-card" type="button" data-engine="bing">
               <div class="engine-icon bg-bing" aria-hidden="true">
                 <img
@@ -100,32 +177,80 @@
                   src="https://www.bing.com/favicon.ico"
                   alt=""
                   referrerpolicy="no-referrer"
-                >
+                />
                 <span class="engine-icon-fallback">Bi</span>
               </div>
               <div class="engine-info">
                 <strong>Bing</strong>
-                <small>纯净搜索</small>
+                <small>纯净搜索 · 直达结果</small>
               </div>
+              <span class="engine-status-dot" aria-hidden="true"></span>
             </button>
           </div>
+
           <p id="search-hint" class="search-hint">当前默认：Google 搜索</p>
         </section>
       </main>
 
-      <section class="links-section">
-        <div class="links-header">
-          <h2 class="section-title">分类导航</h2>
+      <!-- 紧凑四宫格实时行情栏 -->
+      <section class="market-panel glass-panel" aria-labelledby="market-heading">
+        <div class="section-bar market-header-custom">
+          <div class="section-bar-left">
+            <span class="section-icon neon-icon-emerald" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M22 7 13.5 15.5 8.5 10.5 2 17" />
+                <path d="M16 7h6v6" />
+              </svg>
+            </span>
+            <div class="section-title-group">
+              <h2 id="market-heading">市场脉搏</h2>
+              <span class="hud-badge">LIVE TELEMETRY</span>
+            </div>
+          </div>
+
+          <div class="section-bar-right">
+            <span id="market-sync-status" class="market-sync-status">60s 自动轮询</span>
+            <button id="market-refresh-btn" class="market-refresh-btn" type="button" aria-label="手动刷新行情数据">
+              <svg class="refresh-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+                <path d="M3 3v5h5" />
+                <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16" />
+                <path d="M16 16h5v5" />
+              </svg>
+              <span class="refresh-label">刷新行情</span>
+            </button>
+          </div>
         </div>
-        <div id="links-root" class="links-grid"></div>
+
+        <div id="market-widget" class="market-widget-grid"></div>
+      </section>
+
+      <!-- Bento 智能拼图分类导航 -->
+      <section class="links-section" aria-labelledby="links-heading">
+        <div class="section-bar links-header">
+          <div class="section-bar-left">
+            <span class="section-icon neon-icon-violet" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="3" width="7" height="7" rx="2" />
+                <rect x="14" y="3" width="7" height="7" rx="2" />
+                <rect x="14" y="14" width="7" height="7" rx="2" />
+                <rect x="3" y="14" width="7" height="7" rx="2" />
+              </svg>
+            </span>
+            <div class="section-title-group">
+              <h2 id="links-heading" class="section-title">分类导航</h2>
+              <span class="hud-badge">BENTO MATRIX</span>
+            </div>
+          </div>
+
+          <div class="section-bar-right">
+            <span id="links-summary" class="links-summary">精选站点矩阵</span>
+          </div>
+        </div>
+
+        <div id="links-root" class="links-bento-grid"></div>
       </section>
     </div>
-
-    <!-- 主题切换按钮 -->
-    <button id="theme-toggle" class="theme-toggle glass-panel" aria-label="切换主题">
-      <span class="theme-icon"></span>
-      <span class="theme-text">切换主题</span>
-    </button>
 
     <script src="./script.js" defer></script>
   </body>

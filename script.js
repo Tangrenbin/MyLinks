@@ -125,8 +125,24 @@ const LINK_GROUPS = [
   },
 ];
 
+const GROUP_ICONS = {
+  ai: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 5.8a2 2 0 0 0 1.3 1.3L21 12l-5.8 1.9a2 2 0 0 0-1.3 1.3L12 21l-1.9-5.8a2 2 0 0 0-1.3-1.3L3 12l5.8-1.9a2 2 0 0 0 1.3-1.3Z"/><path d="M5 3v4M3 5h4"/></svg>`,
+  github: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="6" y1="3" x2="6" y2="15"/><circle cx="18" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M18 9a9 9 0 0 1-9 9"/></svg>`,
+  "personal-site": `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg>`,
+  news: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 1-2 2Zm0 0a2 2 0 0 1-2-2v-9c0-1.1.9-2 2-2h2"/><path d="M18 14h-8M15 18h-5M10 6h8v4h-8V6Z"/></svg>`,
+  "us-news": `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></svg>`,
+  proxy: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></svg>`,
+  "sms-platform": `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M8 10h.01M12 10h.01M16 10h.01"/></svg>`,
+  domain: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M16 8v5a3 3 0 0 0 6 0v-1a10 10 0 1 0-4 8"/></svg>`,
+  hosting: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="8" rx="2" ry="2"/><rect x="2" y="14" width="20" height="8" rx="2" ry="2"/><line x1="6" y1="6" x2="6.01" y2="6"/><line x1="6" y1="18" x2="6.01" y2="18"/></svg>`,
+  emby: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="m10 8 5 3-5 3V8Z"/><path d="M8 21h8M12 17v4"/></svg>`,
+  default: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>`,
+};
+
+const THEME_STORAGE_KEY = "mylinks-theme";
 const MARKET_REFRESH_MS = 60_000;
 const MARKET_REQUEST_TIMEOUT_MS = 6_000;
+const MANUAL_REFRESH_MIN_DURATION_MS = 620;
 const EASTMONEY_HEADERS = {
   Accept: "application/json,text/plain,*/*",
 };
@@ -194,6 +210,11 @@ const MARKET_CARD_CONFIG = [
 let activeEngine = "google";
 let marketRefreshTimer = 0;
 let marketRefreshInFlight = false;
+let hudClockTimer = 0;
+
+function sleep(ms) {
+  return new Promise((resolve) => window.setTimeout(resolve, ms));
+}
 
 function getLinkHostname(href) {
   try {
@@ -210,14 +231,22 @@ function getLinkLogoPrimarySrc(href) {
 }
 
 function getLinkLogoFallbackSrc(href) {
-  return "";
+  const hostname = getLinkHostname(href);
+  if (!hostname) return "";
+  return `https://icons.duckduckgo.com/ip3/${hostname}.ico`;
 }
 
 function getLinkLogoFallbackText(name) {
-  const ascii = String(name || "").match(/[A-Za-z0-9]+/g)?.join("") ?? "";
-  if (ascii) return ascii.slice(0, 2).toUpperCase();
+  const cleaned = String(name || "").trim().replace(/^the\s+/i, "");
+  const asciiWords = cleaned.match(/[A-Za-z0-9]+/g);
+  if (asciiWords && asciiWords.length >= 2) {
+    return (asciiWords[0][0] + asciiWords[1][0]).toUpperCase();
+  }
+  if (asciiWords && asciiWords.length === 1) {
+    return asciiWords[0].slice(0, 2).toUpperCase();
+  }
 
-  const compact = Array.from(String(name || "").replace(/\s+/g, ""));
+  const compact = Array.from(cleaned.replace(/\s+/g, ""));
   return compact.slice(0, 2).join("").toUpperCase() || "GO";
 }
 
@@ -234,6 +263,7 @@ function bindLinkLogoFallbacks() {
       const fallbackSrc = image.dataset.fallbackSrc;
 
       if (fallbackSrc && image.src !== fallbackSrc) {
+        image.dataset.fallbackSrc = "";
         image.src = fallbackSrc;
         return;
       }
@@ -268,6 +298,46 @@ function bindEngineIconFallbacks() {
   });
 }
 
+function computeBentoLayouts(groups) {
+  const layouts = new Array(groups.length);
+  const singleIndices = [];
+
+  for (let i = 0; i < groups.length; i += 1) {
+    if (layouts[i]) continue;
+    const count = groups[i].links.length;
+    const nextCount = i + 1 < groups.length ? groups[i + 1].links.length : -1;
+
+    if (count >= 5) {
+      layouts[i] = { spanClass: "bento-span-12", colsClass: "cols-4" };
+    } else if (count === 4) {
+      if (!layouts[i + 1] && nextCount === 2) {
+        layouts[i] = { spanClass: "bento-span-8", colsClass: "cols-2" };
+        layouts[i + 1] = { spanClass: "bento-span-4", colsClass: "cols-1" };
+      } else if (!layouts[i + 1] && nextCount === 4) {
+        layouts[i] = { spanClass: "bento-span-6", colsClass: "cols-2" };
+        layouts[i + 1] = { spanClass: "bento-span-6", colsClass: "cols-2" };
+      } else {
+        layouts[i] = { spanClass: "bento-span-12", colsClass: "cols-4" };
+      }
+    } else if (count === 3) {
+      layouts[i] = { spanClass: "bento-span-9", colsClass: "cols-3" };
+    } else if (count === 2) {
+      layouts[i] = { spanClass: "bento-span-6", colsClass: "cols-2" };
+    } else {
+      layouts[i] = { spanClass: "bento-span-3", colsClass: "cols-1" };
+      singleIndices.push(i);
+    }
+  }
+
+  const hasSpan9 = layouts.some((item) => item?.spanClass === "bento-span-9");
+  if (!hasSpan9 && singleIndices.length % 2 === 1) {
+    const lastSingle = singleIndices[singleIndices.length - 1];
+    layouts[lastSingle] = { spanClass: "bento-span-6", colsClass: "cols-1" };
+  }
+
+  return layouts;
+}
+
 function renderLinkItem(link) {
   const logoSrc = link.logo || getLinkLogoPrimarySrc(link.href);
   const fallbackLogo = getLinkLogoFallbackSrc(link.href);
@@ -275,10 +345,6 @@ function renderLinkItem(link) {
 
   return `
     <a class="link-item" href="${escapeHtml(link.href)}" target="_blank" rel="noopener noreferrer">
-      <div class="link-copy">
-        <span class="link-title">${escapeHtml(link.name)}</span>
-        <span class="link-meta">${escapeHtml(link.meta)}</span>
-      </div>
       <span class="link-logo" aria-hidden="true">
         <img
           class="link-logo-image"
@@ -287,37 +353,59 @@ function renderLinkItem(link) {
           alt=""
           loading="lazy"
           referrerpolicy="no-referrer"
-        >
+        />
         <span class="link-logo-fallback">${escapeHtml(fallbackText)}</span>
       </span>
-      <span class="link-arrow" aria-hidden="true">↗</span>
+      <div class="link-copy">
+        <span class="link-title">${escapeHtml(link.name)}</span>
+        <span class="link-meta">${escapeHtml(link.meta)}</span>
+      </div>
+      <span class="link-arrow" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M7 17 17 7M9 7h8v8" />
+        </svg>
+      </span>
     </a>
   `;
 }
 
 function renderGroupHeader(group) {
+  const iconSvg = GROUP_ICONS[group.key] || GROUP_ICONS.default;
+
   return `
     <header class="group-card-header">
-      <h3>${escapeHtml(group.title)}</h3>
-      <span class="group-count">${group.links.length} 个链接</span>
+      <div class="group-title-wrap">
+        <span class="group-icon" aria-hidden="true">${iconSvg}</span>
+        <h3>${escapeHtml(group.title)}</h3>
+      </div>
+      <span class="group-count">${group.links.length} NODES</span>
     </header>
   `;
 }
 
-function renderGroupCard(group) {
+function renderGroupCard(group, layout) {
   return `
-    <article class="group-card ${escapeHtml(group.key)}">
+    <article class="group-card ${escapeHtml(group.key)} ${layout.spanClass}">
       ${renderGroupHeader(group)}
-      <div class="group-list">${group.links.map((link) => renderLinkItem(link)).join("")}</div>
+      <div class="group-list ${layout.colsClass}">
+        ${group.links.map((link) => renderLinkItem(link)).join("")}
+      </div>
     </article>
   `;
 }
 
 function renderLinks() {
   const root = document.querySelector("#links-root");
+  const summary = document.querySelector("#links-summary");
   if (!root) return;
 
-  root.innerHTML = LINK_GROUPS.map((group) => renderGroupCard(group)).join("");
+  const layouts = computeBentoLayouts(LINK_GROUPS);
+  root.innerHTML = LINK_GROUPS.map((group, index) => renderGroupCard(group, layouts[index])).join("");
+
+  if (summary) {
+    const totalLinks = LINK_GROUPS.reduce((acc, group) => acc + group.links.length, 0);
+    summary.textContent = `${LINK_GROUPS.length} 个分类 · ${totalLinks} 个精选节点`;
+  }
 
   bindLinkLogoFallbacks();
 }
@@ -326,18 +414,21 @@ function setActiveEngine(engine) {
   if (!SEARCH_ENGINES[engine]) return;
   activeEngine = engine;
 
+  const panel = document.querySelector(".search-panel");
   const input = document.querySelector("#search-input");
   const hint = document.querySelector("#search-hint");
-  const submitButton = document.querySelector("#search-submit");
+  const submitLabel = document.querySelector("#search-submit span");
   const buttons = document.querySelectorAll(".engine-card");
+
+  if (panel) panel.dataset.activeEngine = engine;
 
   buttons.forEach((button) => {
     button.classList.toggle("is-active", button.dataset.engine === engine);
   });
 
   if (input) input.placeholder = SEARCH_ENGINES[engine].placeholder;
-  if (hint) hint.textContent = `当前默认引擎：${SEARCH_ENGINES[engine].label}。点击下方卡片切换，回车发起搜索。`;
-  if (submitButton) submitButton.textContent = `用 ${SEARCH_ENGINES[engine].label} 搜索`;
+  if (hint) hint.textContent = `当前默认引擎：${SEARCH_ENGINES[engine].label} · 点击卡片切换，按 / 快速聚焦，回车立即检索`;
+  if (submitLabel) submitLabel.textContent = `用 ${SEARCH_ENGINES[engine].label} 搜索`;
 }
 
 function openSearch(engine) {
@@ -352,10 +443,26 @@ function openSearch(engine) {
 
 function bindSearch() {
   const form = document.querySelector("#search-form");
+  const input = document.querySelector("#search-input");
+  const clearButton = document.querySelector("#search-clear");
   const buttons = document.querySelectorAll(".engine-card");
 
   bindEngineIconFallbacks();
   setActiveEngine(activeEngine);
+
+  const syncClearVisibility = () => {
+    if (!clearButton || !input) return;
+    clearButton.hidden = input.value.length === 0;
+  };
+
+  input?.addEventListener("input", syncClearVisibility);
+
+  clearButton?.addEventListener("click", () => {
+    if (!input) return;
+    input.value = "";
+    syncClearVisibility();
+    input.focus();
+  });
 
   form?.addEventListener("submit", (event) => {
     event.preventDefault();
@@ -365,12 +472,133 @@ function bindSearch() {
   buttons.forEach((button) => {
     button.addEventListener("click", () => {
       setActiveEngine(button.dataset.engine);
+      input?.focus();
     });
   });
+
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "/" && !event.ctrlKey && !event.metaKey && !event.altKey) {
+      const tag = document.activeElement?.tagName;
+      if (tag !== "INPUT" && tag !== "TEXTAREA" && !document.activeElement?.isContentEditable) {
+        event.preventDefault();
+        input?.focus();
+        input?.select();
+      }
+    } else if (event.key === "Escape" && input && document.activeElement === input) {
+      if (input.value) {
+        input.value = "";
+        syncClearVisibility();
+      } else {
+        input.blur();
+      }
+    }
+  });
+}
+
+function getGreetingByHour(hour) {
+  if (hour < 6) return "凌晨好 · 深空静谧巡航";
+  if (hour < 9) return "早安 · 新的一天已点亮";
+  if (hour < 12) return "上午好 · 保持高效专注";
+  if (hour < 14) return "中午好 · 补充能量片刻";
+  if (hour < 18) return "下午好 · 灵感全速运转";
+  if (hour < 22) return "晚上好 · 漫游数字星海";
+  return "夜深了 · 愿思绪自在轻盈";
+}
+
+function updateHudClock() {
+  const now = new Date();
+  const clockEl = document.querySelector("#hud-clock");
+  const dateEl = document.querySelector("#hud-date");
+  const greetingEl = document.querySelector("#greeting-text");
+
+  if (clockEl) {
+    clockEl.textContent = new Intl.DateTimeFormat("zh-CN", {
+      hour: "2-digit",
+      minute: "2-digit",
+      second: "2-digit",
+      hourCycle: "h23",
+    }).format(now);
+  }
+
+  if (dateEl) {
+    const month = String(now.getMonth() + 1).padStart(2, "0");
+    const day = String(now.getDate()).padStart(2, "0");
+    const weekday = new Intl.DateTimeFormat("zh-CN", { weekday: "short" }).format(now);
+    dateEl.textContent = `${month}月${day}日 ${weekday}`;
+  }
+
+  if (greetingEl) {
+    greetingEl.textContent = getGreetingByHour(now.getHours());
+  }
+}
+
+function initHudClock() {
+  updateHudClock();
+  if (hudClockTimer) window.clearInterval(hudClockTimer);
+  hudClockTimer = window.setInterval(updateHudClock, 1000);
+}
+
+function readSavedTheme() {
+  try {
+    const saved = window.localStorage.getItem(THEME_STORAGE_KEY);
+    return saved === "light" || saved === "dark" ? saved : null;
+  } catch (error) {
+    return null;
+  }
+}
+
+function saveThemePreference(theme) {
+  try {
+    window.localStorage.setItem(THEME_STORAGE_KEY, theme);
+  } catch (error) {
+    // 忽略隐私模式或存储受限异常
+  }
 }
 
 function applyTheme(theme) {
   document.documentElement.dataset.theme = theme;
+  const themeToggle = document.querySelector("#theme-toggle");
+  const themeText = themeToggle?.querySelector(".theme-text");
+
+  if (themeToggle) {
+    themeToggle.setAttribute("aria-pressed", String(theme === "light"));
+  }
+  if (themeText) {
+    themeText.textContent = theme === "light" ? "全息浅色" : "霓虹暗夜";
+  }
+}
+
+function initTheme() {
+  const media = window.matchMedia ? window.matchMedia("(prefers-color-scheme: light)") : null;
+  const saved = readSavedTheme();
+
+  if (saved) {
+    applyTheme(saved);
+  } else {
+    applyTheme(document.documentElement.dataset.theme || "dark");
+  }
+
+  const handleSystemChange = () => {
+    if (readSavedTheme()) return;
+    const next = media?.matches ? "light" : "dark";
+    applyTheme(next);
+  };
+
+  if (media?.addEventListener) {
+    media.addEventListener("change", handleSystemChange);
+  } else if (media?.addListener) {
+    media.addListener(handleSystemChange);
+  }
+
+  const themeToggle = document.querySelector("#theme-toggle");
+  if (themeToggle) {
+    themeToggle.addEventListener("click", () => {
+      const current = document.documentElement.dataset.theme === "light" ? "light" : "dark";
+      const next = current === "dark" ? "light" : "dark";
+      applyTheme(next);
+      saveThemePreference(next);
+    });
+  }
 }
 
 function escapeHtml(value) {
@@ -415,11 +643,14 @@ function getTrendClass(value) {
 function formatChangeLine(changePercent, changeValue, decimals = 2) {
   const percentText = formatSignedPercent(changePercent, 2);
   const valueText = formatSignedNumber(changeValue, decimals);
+  const arrow = Number.isFinite(changeValue) && changeValue !== 0
+    ? (changeValue > 0 ? "▲ " : "▼ ")
+    : "";
 
   if (percentText === "--" && valueText === "--") return "暂无数据";
-  if (percentText === "--") return valueText;
-  if (valueText === "--") return percentText;
-  return `${percentText} (${valueText})`;
+  if (percentText === "--") return `${arrow}${valueText}`;
+  if (valueText === "--") return `${arrow}${percentText}`;
+  return `${arrow}${percentText} (${valueText})`;
 }
 
 function formatShortTimestamp(rawValue) {
@@ -460,7 +691,8 @@ function createMarketCardMarkup(config) {
   const currentYear = getCurrentYear();
 
   return `
-    <article class="market-card is-loading" data-market-card="${escapeHtml(config.key)}">
+    <article class="market-card variant-${escapeHtml(config.variant)} is-loading" data-market-card="${escapeHtml(config.key)}">
+      <div class="market-scanline" aria-hidden="true"></div>
       <div class="market-card-head">
         <div class="market-copy">
           <span class="market-badge ${escapeHtml(config.variant)}">${escapeHtml(config.badge)}</span>
@@ -487,26 +719,75 @@ function createMarketCardMarkup(config) {
 
 function mountMarketWidget() {
   const host = document.querySelector("#market-widget");
+  const refreshBtn = document.querySelector("#market-refresh-btn");
   if (!host) return;
 
   host.innerHTML = MARKET_CARD_CONFIG.map((config) => createMarketCardMarkup(config)).join("");
+
+  refreshBtn?.addEventListener("click", () => {
+    refreshMarketWidget({ manual: true });
+  });
 
   if (marketRefreshTimer) {
     window.clearInterval(marketRefreshTimer);
   }
 
-  refreshMarketWidget();
-  marketRefreshTimer = window.setInterval(refreshMarketWidget, MARKET_REFRESH_MS);
+  refreshMarketWidget({ manual: false });
+  marketRefreshTimer = window.setInterval(() => {
+    refreshMarketWidget({ manual: false });
+  }, MARKET_REFRESH_MS);
 }
 
-async function refreshMarketWidget() {
+async function refreshMarketWidget({ manual = false } = {}) {
   if (marketRefreshInFlight) return;
 
   marketRefreshInFlight = true;
 
+  const refreshBtn = document.querySelector("#market-refresh-btn");
+  const refreshLabel = refreshBtn?.querySelector(".refresh-label");
+  const syncStatus = document.querySelector("#market-sync-status");
+  const cards = document.querySelectorAll(".market-card");
+
+  if (refreshBtn) {
+    refreshBtn.classList.add("is-spinning");
+    refreshBtn.disabled = true;
+  }
+  if (refreshLabel) {
+    refreshLabel.textContent = "同步中...";
+  }
+  if (syncStatus && manual) {
+    syncStatus.textContent = "正在拉取最新行情...";
+    syncStatus.classList.remove("is-synced");
+  }
+  cards.forEach((card) => card.classList.add("is-refreshing"));
+
   try {
-    await Promise.allSettled(MARKET_CARD_CONFIG.map((config) => updateMarketCard(config)));
+    await Promise.all([
+      Promise.allSettled(MARKET_CARD_CONFIG.map((config) => updateMarketCard(config))),
+      manual ? sleep(MANUAL_REFRESH_MIN_DURATION_MS) : Promise.resolve(),
+    ]);
+
+    if (syncStatus) {
+      const timeStr = new Intl.DateTimeFormat("zh-CN", {
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit",
+        hourCycle: "h23",
+      }).format(new Date());
+      syncStatus.textContent = `已同步 ${timeStr}`;
+      syncStatus.classList.remove("is-synced");
+      void syncStatus.offsetWidth;
+      syncStatus.classList.add("is-synced");
+    }
   } finally {
+    cards.forEach((card) => card.classList.remove("is-refreshing"));
+    if (refreshBtn) {
+      refreshBtn.classList.remove("is-spinning");
+      refreshBtn.disabled = false;
+    }
+    if (refreshLabel) {
+      refreshLabel.textContent = "刷新行情";
+    }
     marketRefreshInFlight = false;
   }
 }
@@ -532,15 +813,16 @@ function applyMarketSnapshot(card, config, snapshot) {
   const changeElement = card.querySelector(".market-change");
   const ytdElement = card.querySelector(".market-ytd");
   const updatedElement = card.querySelector(".market-updated");
+  const trendClass = getTrendClass(snapshot.changeValue);
 
   if (priceElement) {
     priceElement.textContent = formatNumber(snapshot.price, config.decimals);
-    priceElement.className = `market-price ${getTrendClass(snapshot.changeValue)}`;
+    priceElement.className = `market-price ${trendClass}`;
   }
 
   if (changeElement) {
     changeElement.textContent = formatChangeLine(snapshot.changePercent, snapshot.changeValue, config.decimals);
-    changeElement.className = `market-change ${getTrendClass(snapshot.changeValue)}`;
+    changeElement.className = `market-change ${trendClass}`;
   }
 
   if (ytdElement) {
@@ -555,6 +837,7 @@ function applyMarketSnapshot(card, config, snapshot) {
     updatedElement.textContent = formatShortTimestamp(snapshot.updatedAt);
   }
 
+  card.dataset.trend = trendClass;
   card.classList.remove("is-error");
 }
 
@@ -584,6 +867,7 @@ function applyMarketError(card) {
     updatedElement.textContent = "稍后重试";
   }
 
+  card.dataset.trend = "is-flat";
   card.classList.add("is-error");
 }
 
@@ -848,34 +1132,10 @@ async function loadAu9999Snapshot(config) {
   };
 }
 
-function initTheme() {
-  const media = window.matchMedia ? window.matchMedia("(prefers-color-scheme: light)") : null;
-  const syncTheme = () => {
-    const theme = media?.matches ? "light" : "dark";
-    applyTheme(theme);
-  };
-
-  syncTheme();
-
-  if (media?.addEventListener) {
-    media.addEventListener("change", syncTheme);
-  } else if (media?.addListener) {
-    media.addListener(syncTheme);
-  }
-
-  const themeToggle = document.querySelector("#theme-toggle");
-  if (themeToggle) {
-    themeToggle.addEventListener("click", () => {
-      const current = document.documentElement.dataset.theme;
-      const next = current === "dark" ? "light" : "dark";
-      applyTheme(next);
-    });
-  }
-}
-
 document.addEventListener("DOMContentLoaded", () => {
+  initTheme();
+  initHudClock();
   renderLinks();
   bindSearch();
-  initTheme();
   mountMarketWidget();
 });

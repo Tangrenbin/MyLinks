@@ -27,7 +27,10 @@ const LINK_GROUPS = [
       { name: "ChatGPT", meta: "chatgpt.com", href: "https://chatgpt.com/", logo: "https://images.ctfassets.net/j22is2dtoxu1/intercom-img-d177d076c9a5453052925143/49d5d812b0a6fcc20a14faa8c629d9fb/icon-ios-1024_401x.png" },
       { name: "priceai.cc", meta: "priceai.cc", href: "https://priceai.cc/", logo: "https://priceai.cc/favicon.ico" },
       { name: "ApiRanking", meta: "apiranking.com", href: "https://apiranking.com/" },
-      { name: "GLM", meta: "chatglm.cn", href: "https://chatglm.cn/", logo: "https://chatglm.cn/favicon.ico" },
+      { name: "ChatGLM", meta: "chatglm.cn", href: "https://chatglm.cn/", logo: "https://chatglm.cn/favicon.ico" },
+      { name: "星链AI", meta: "aixlau.me", href: "https://aixlau.me/", logo: "https://aixlau.me/favicon.ico" },
+      { name: "BMCCI", meta: "cca.maya.today", href: "https://cca.maya.today/", logo: "https://cca.maya.today/favicon.ico" },
+      { name: "cctq.ai", meta: "cctq.ai", href: "https://www.cctq.ai/", logo: "https://www.cctq.ai/favicon.ico" },
     ],
   },
   {

@@ -28,7 +28,7 @@ const LINK_GROUPS = [
       { name: "priceai.cc", meta: "priceai.cc", href: "https://priceai.cc/", logo: "https://priceai.cc/favicon.ico" },
       { name: "ApiRanking", meta: "apiranking.com", href: "https://apiranking.com/" },
       { name: "ChatGLM", meta: "chatglm.cn", href: "https://chatglm.cn/", logo: "https://chatglm.cn/favicon.ico" },
-      { name: "星链AI", meta: "aixlau.me", href: "https://aixlau.me/", logo: "https://aixlau.me/favicon.ico" },
+      { name: "NC API", meta: "ncncapi.top", href: "https://ncncapi.top/", logo: "https://ncncapi.top/favicon.ico" },
       { name: "BMCCI", meta: "cca.maya.today", href: "https://cca.maya.today/", logo: "https://cca.maya.today/favicon.ico" },
       { name: "cctq", meta: "cctq.ai", href: "https://www.cctq.ai/", logo: "https://www.cctq.ai/favicon.ico" },
       { name: "皓悦API", meta: "1pkapi", href: "https://1pkapi.com/", logo: "https://1pkapi.com/favicon.ico" },
